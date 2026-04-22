@@ -10,6 +10,11 @@
   --danger:      #f85149;
   --success:     #3fb950;
   --radius:      8px;
+
+  --tl-color:   #4a9eff;
+  --ar-color:   #9b5de5;
+  --so-color:   #f89518;
+  --rh-color:   #00c9a7;
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -101,27 +106,68 @@ header p {
   background: var(--surface-2);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  overflow: hidden;
+}
+
+/* ── Per-archetype accent colors ─────────────────────── */
+.archetype-tech-lead  { --card-accent: var(--tl-color); }
+.archetype-architect  { --card-accent: var(--ar-color); }
+.archetype-solver     { --card-accent: var(--so-color); }
+.archetype-right-hand { --card-accent: var(--rh-color); }
+
+/* ── Character art ───────────────────────────────────── */
+.archetype-art {
+  height: 360px;
+  background-image: url('archetypes.png');
+  background-size: 440% auto;
+  background-repeat: no-repeat;
+  background-position-y: 30%;
+  border-bottom: 2px solid var(--card-accent);
+}
+.archetype-tech-lead  .archetype-art { background-position-x: 1.5%; }
+.archetype-architect  .archetype-art { background-position-x: 33.8%; }
+.archetype-solver     .archetype-art { background-position-x: 66.2%; }
+.archetype-right-hand .archetype-art { background-position-x: 98.5%; }
+
+/* ── Card header ─────────────────────────────────────── */
+.archetype-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 14px 18px 0;
 }
 .archetype-card h3 {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--text);
+  color: var(--card-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
+.archetype-tagline {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--card-accent);
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
 .archetype-card .desc {
   font-size: 0.8125rem;
   color: var(--text-muted);
   line-height: 1.55;
   flex: 1;
+  padding: 8px 18px 0;
 }
 
 /* ── Level selector buttons ──────────────────────────── */
 .level-selector {
   display: flex;
   gap: 8px;
+  padding: 14px 18px 18px;
 }
 .level-btn {
   cursor: pointer;
@@ -144,13 +190,13 @@ header p {
   user-select: none;
 }
 .level-btn:hover span {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--card-accent, var(--accent));
+  color: var(--card-accent, var(--accent));
 }
 .level-btn input:checked + span {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-  color: #fff;
+  background: color-mix(in srgb, var(--card-accent, var(--accent)) 25%, transparent);
+  border-color: var(--card-accent, var(--accent));
+  color: var(--card-accent, var(--accent));
 }
 
 /* ── Level guide details ─────────────────────────────── */
