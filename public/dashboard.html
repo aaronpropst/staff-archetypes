@@ -120,8 +120,18 @@
               color: '#e6edf3',
               padding: 18,
               usePointStyle: true,
-              pointStyleWidth: 12,
               font: { size: 13 },
+              generateLabels: (chart) =>
+                chart.data.datasets.map((ds, i) => ({
+                  text:            ds.label,
+                  fillStyle:       ds.borderColor,
+                  strokeStyle:     ds.borderColor,
+                  lineWidth:       0,
+                  pointStyle:      'circle',
+                  pointStyleWidth: 12,
+                  hidden:          !chart.isDatasetVisible(i),
+                  datasetIndex:    i,
+                })),
             },
             onClick(e, legendItem, legend) {
               // default toggle behavior
