@@ -11,7 +11,7 @@
 <div class="container">
   <header>
     <h1>Team Dashboard</h1>
-    <p>Each radar shows how strongly a person operates in each archetype. Axes are scaled 0–3.</p>
+    <p>Each radar shows how strongly a person operates in each archetype. Axes are scaled 0–4.</p>
     <div class="header-nav"><a href="/">← Add or update your entry</a></div>
   </header>
 
@@ -42,7 +42,7 @@
     '#e879f9', // fuchsia
   ];
 
-  const LABELS = ['Tech Lead', 'Architect', 'Solver', 'Right Hand'];
+  const LABELS = ['Right Hand', 'Architect', 'Solver', 'Tech Lead'];
 
   let chart     = null;
   let miniCharts = [];
@@ -57,50 +57,51 @@
       const key = `${u.tech_lead},${u.architect},${u.solver},${u.right_hand}`;
       const group = groups[key];
       if (group.length === 1) return u;
-      const idx   = group.indexOf(u);
-      const step  = (idx - (group.length - 1) / 2) * 0.12;
-      const axes  = ['tech_lead', 'architect', 'solver', 'right_hand'];
-      const out   = { ...u };
+      const idx  = group.indexOf(u);
+      const step = (idx - (group.length - 1) / 2) * 0.12;
+      const axes = ['tech_lead', 'architect', 'solver', 'right_hand'];
+      const out  = { ...u };
       axes.forEach((ax, j) => {
-        // alternate sign per axis so the polygon distorts rather than just scaling
         const sign = j % 2 === 0 ? 1 : -1;
-        out[ax] = Math.min(3, Math.max(0, u[ax] + step * sign));
+        out[ax] = Math.min(4, Math.max(0, u[ax] + step * sign));
       });
       return out;
     });
   }
 
-  function buildDatasets(users) {
-    return users.map((u, i) => {
+  function buildDatasets(jitteredUsers, originalUsers) {
+    return jitteredUsers.map((u, i) => {
+      const orig  = originalUsers[i];
       const color = COLORS[i % COLORS.length];
       return {
-        label: u.name,
-        data: [u.tech_lead, u.architect, u.solver, u.right_hand],
-        borderColor: color,
-        backgroundColor: color + '28',
+        label:        u.name,
+        data:         [u.right_hand, u.architect, u.solver, u.tech_lead],
+        originalData: [orig.right_hand, orig.architect, orig.solver, orig.tech_lead],
+        borderColor:  color,
+        backgroundColor:    color + '28',
         pointBackgroundColor: color,
-        pointBorderColor: '#0d1117',
-        borderWidth: 2,
-        pointRadius: 5,
+        pointBorderColor:   '#0d1117',
+        borderWidth:  2,
+        pointRadius:  5,
         pointHoverRadius: 7,
       };
     });
   }
 
-  function initChart(users) {
+  function initChart(jitteredUsers, originalUsers) {
     const ctx = document.getElementById('radar').getContext('2d');
     chart = new Chart(ctx, {
       type: 'radar',
       data: {
         labels: LABELS,
-        datasets: buildDatasets(users),
+        datasets: buildDatasets(jitteredUsers, originalUsers),
       },
       options: {
         animation: { duration: 300 },
         scales: {
           r: {
             min: 0,
-            max: 3,
+            max: 4,
             ticks: {
               stepSize: 1,
               color: '#8b949e',
@@ -137,8 +138,8 @@
             titleColor: '#e6edf3',
             bodyColor: '#8b949e',
             callbacks: {
-              title: (items) => items[0].dataset.label,
-              label: (ctx)  => `  ${LABELS[ctx.dataIndex]}: ${Math.round(ctx.raw)}`,
+              title: (items) => LABELS[items[0].dataIndex],
+              label: (ctx)  => `  ${ctx.dataset.label}: ${ctx.dataset.originalData[ctx.dataIndex]}`,
             },
           },
         },
@@ -167,7 +168,7 @@
         scales: {
           r: {
             min: 0,
-            max: 3,
+            max: 4,
             ticks: { display: false, stepSize: 1 },
             grid:       { color: 'rgba(48,54,61,0.9)' },
             angleLines: { color: 'rgba(48,54,61,0.9)' },
@@ -215,7 +216,7 @@
       list.appendChild(card);
 
       const cfg = miniChartOptions(color);
-      cfg.data.datasets[0].data = [u.tech_lead, u.architect, u.solver, u.right_hand];
+      cfg.data.datasets[0].data = [u.right_hand, u.architect, u.solver, u.tech_lead];
       miniCharts.push(new Chart(document.getElementById(canvasId), cfg));
     });
 
@@ -255,10 +256,10 @@
     const jittered = applyJitter(users);
 
     if (chart) {
-      chart.data.datasets = buildDatasets(jittered);
+      chart.data.datasets = buildDatasets(jittered, users);
       chart.update();
     } else {
-      initChart(jittered);
+      initChart(jittered, users);
     }
 
     renderUserCards(users);

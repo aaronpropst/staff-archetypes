@@ -20,8 +20,8 @@ app.post('/api/users', (req, res) => {
   }
 
   for (const [key, val] of Object.entries({ techLead, architect, solver, rightHand })) {
-    if (!Number.isInteger(val) || val < 0 || val > 3) {
-      return res.status(400).json({ error: `${key} must be an integer between 0 and 3.` });
+    if (!Number.isInteger(val) || val < 0 || val > 4) {
+      return res.status(400).json({ error: `${key} must be an integer between 0 and 4.` });
     }
   }
 
