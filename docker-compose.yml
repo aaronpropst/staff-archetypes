@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8042:8042"
+    volumes:
+      - db-data:/app/data
+      - ./public:/app/public
+    restart: unless-stopped
+
+volumes:
+  db-data:

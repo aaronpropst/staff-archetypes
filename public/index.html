@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Archetypes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Staff Archetypes</h1>
+    <p>Rate yourself on each of Will Larson's four staff engineer archetypes. Levels reflect how strongly each archetype shapes your current impact.</p>
+    <div class="header-nav"><a href="/dashboard.html">View team dashboard →</a></div>
+  </header>
+
+  <div id="alert-success" class="alert alert-success"></div>
+  <div id="alert-error"   class="alert alert-error"></div>
+
+  <form id="entry-form">
+    <div class="form-section">
+      <div class="field">
+        <label for="name">Your name</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Alice Chen" autocomplete="off" required>
+      </div>
+    </div>
+
+    <details class="level-guide">
+      <summary>Level guide</summary>
+      <table>
+        <tr><td>1</td><td>No meaningful presence in this archetype</td></tr>
+        <tr><td>2</td><td>Occasionally operates this way in narrow contexts</td></tr>
+        <tr><td>3</td><td>A recognizable part of how I work</td></tr>
+        <tr><td>4</td><td>A primary mode — peers would name this as a strength</td></tr>
+        <tr><td>5</td><td>Defining — this archetype is the majority of my impact</td></tr>
+      </table>
+    </details>
+
+    <div class="archetypes-grid">
+
+      <div class="archetype-card">
+        <h3>Tech Lead</h3>
+        <p class="desc">Partners closely with a single team's engineering manager to guide technical direction and execution quality. The most common staff archetype — you're the technical anchor of one team.</p>
+        <div class="level-selector" id="selector-techLead">
+          <label class="level-btn"><input type="radio" name="techLead" value="1"><span>1</span></label>
+          <label class="level-btn"><input type="radio" name="techLead" value="2"><span>2</span></label>
+          <label class="level-btn"><input type="radio" name="techLead" value="3"><span>3</span></label>
+          <label class="level-btn"><input type="radio" name="techLead" value="4"><span>4</span></label>
+          <label class="level-btn"><input type="radio" name="techLead" value="5"><span>5</span></label>
+        </div>
+      </div>
+
+      <div class="archetype-card">
+        <h3>Architect</h3>
+        <p class="desc">Owns technical direction across a critical area or domain, maintaining coherence across many teams. You influence architecture broadly without owning any single product directly.</p>
+        <div class="level-selector" id="selector-architect">
+          <label class="level-btn"><input type="radio" name="architect" value="1"><span>1</span></label>
+          <label class="level-btn"><input type="radio" name="architect" value="2"><span>2</span></label>
+          <label class="level-btn"><input type="radio" name="architect" value="3"><span>3</span></label>
+          <label class="level-btn"><input type="radio" name="architect" value="4"><span>4</span></label>
+          <label class="level-btn"><input type="radio" name="architect" value="5"><span>5</span></label>
+        </div>
+      </div>
+
+      <div class="archetype-card">
+        <h3>Solver</h3>
+        <p class="desc">Parachutes into the organization's hardest and most ambiguous problems, works them to resolution, then moves on. You are called in when nobody else has the skills or context to make progress.</p>
+        <div class="level-selector" id="selector-solver">
+          <label class="level-btn"><input type="radio" name="solver" value="1"><span>1</span></label>
+          <label class="level-btn"><input type="radio" name="solver" value="2"><span>2</span></label>
+          <label class="level-btn"><input type="radio" name="solver" value="3"><span>3</span></label>
+          <label class="level-btn"><input type="radio" name="solver" value="4"><span>4</span></label>
+          <label class="level-btn"><input type="radio" name="solver" value="5"><span>5</span></label>
+        </div>
+      </div>
+
+      <div class="archetype-card">
+        <h3>Right Hand</h3>
+        <p class="desc">Extends a senior executive's capacity by borrowing their organizational authority. You operate at the intersection of strategy and execution across a broad scope, acting on behalf of leadership.</p>
+        <div class="level-selector" id="selector-rightHand">
+          <label class="level-btn"><input type="radio" name="rightHand" value="1"><span>1</span></label>
+          <label class="level-btn"><input type="radio" name="rightHand" value="2"><span>2</span></label>
+          <label class="level-btn"><input type="radio" name="rightHand" value="3"><span>3</span></label>
+          <label class="level-btn"><input type="radio" name="rightHand" value="4"><span>4</span></label>
+          <label class="level-btn"><input type="radio" name="rightHand" value="5"><span>5</span></label>
+        </div>
+      </div>
+
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save my profile</button>
+  </form>
+</div>
+
+<script>
+  const form    = document.getElementById('entry-form');
+  const alertOk = document.getElementById('alert-success');
+  const alertEr = document.getElementById('alert-error');
+
+  function showAlert(el, msg) {
+    alertOk.classList.remove('visible');
+    alertEr.classList.remove('visible');
+    el.textContent = msg;
+    el.classList.add('visible');
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function getLevel(name) {
+    const el = form.querySelector(`input[name="${name}"]:checked`);
+    return el ? parseInt(el.value, 10) : null;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name      = document.getElementById('name').value.trim();
+    const techLead  = getLevel('techLead');
+    const architect = getLevel('architect');
+    const solver    = getLevel('solver');
+    const rightHand = getLevel('rightHand');
+
+    if (!name) return showAlert(alertEr, 'Please enter your name.');
+    if (techLead === null || architect === null || solver === null || rightHand === null) {
+      return showAlert(alertEr, 'Please select a level for all four archetypes.');
+    }
+
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, techLead, architect, solver, rightHand }),
+      });
+      const data = await res.json();
+      if (!res.ok) return showAlert(alertEr, data.error || 'Something went wrong.');
+      showAlert(alertOk, `Profile saved for "${name}". View the team dashboard to see your radar.`);
+    } catch {
+      showAlert(alertEr, 'Network error — is the server running?');
+    }
+  });
+</script>
+</body>
+</html>
