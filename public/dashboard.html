@@ -11,7 +11,7 @@
 <div class="container">
   <header>
     <h1>Team Dashboard</h1>
-    <p>Each radar shows how strongly a person operates in each archetype. Axes are scaled 1–5.</p>
+    <p>Each radar shows how strongly a person operates in each archetype. Axes are scaled 0–3.</p>
     <div class="header-nav"><a href="/">← Add or update your entry</a></div>
   </header>
 
@@ -44,7 +44,31 @@
 
   const LABELS = ['Tech Lead', 'Architect', 'Solver', 'Right Hand'];
 
-  let chart = null;
+  let chart     = null;
+  let miniCharts = [];
+
+  function applyJitter(users) {
+    const groups = {};
+    users.forEach(u => {
+      const key = `${u.tech_lead},${u.architect},${u.solver},${u.right_hand}`;
+      (groups[key] = groups[key] || []).push(u);
+    });
+    return users.map(u => {
+      const key = `${u.tech_lead},${u.architect},${u.solver},${u.right_hand}`;
+      const group = groups[key];
+      if (group.length === 1) return u;
+      const idx   = group.indexOf(u);
+      const step  = (idx - (group.length - 1) / 2) * 0.12;
+      const axes  = ['tech_lead', 'architect', 'solver', 'right_hand'];
+      const out   = { ...u };
+      axes.forEach((ax, j) => {
+        // alternate sign per axis so the polygon distorts rather than just scaling
+        const sign = j % 2 === 0 ? 1 : -1;
+        out[ax] = Math.min(3, Math.max(0, u[ax] + step * sign));
+      });
+      return out;
+    });
+  }
 
   function buildDatasets(users) {
     return users.map((u, i) => {
@@ -76,7 +100,7 @@
         scales: {
           r: {
             min: 0,
-            max: 5,
+            max: 3,
             ticks: {
               stepSize: 1,
               color: '#8b949e',
@@ -124,11 +148,52 @@
     });
   }
 
+  function miniChartOptions(color) {
+    return {
+      type: 'radar',
+      data: {
+        labels: LABELS,
+        datasets: [{
+          borderColor: color,
+          backgroundColor: color + '28',
+          pointBackgroundColor: color,
+          pointBorderColor: '#161b22',
+          borderWidth: 1.5,
+          pointRadius: 3,
+          pointHoverRadius: 4,
+        }],
+      },
+      options: {
+        animation: false,
+        maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0,
+            max: 3,
+            ticks: { display: false },
+            grid:       { color: 'rgba(48,54,61,0.9)' },
+            angleLines: { color: 'rgba(48,54,61,0.9)' },
+            pointLabels: { color: '#8b949e', font: { size: 9 } },
+          },
+        },
+        plugins: {
+          legend:  { display: false },
+          tooltip: { enabled: false },
+        },
+      },
+    };
+  }
+
   function renderUserCards(users) {
+    miniCharts.forEach(c => c.destroy());
+    miniCharts = [];
+
     const list = document.getElementById('users-list');
     list.innerHTML = '';
+
     users.forEach((u, i) => {
-      const color = COLORS[i % COLORS.length];
+      const color   = COLORS[i % COLORS.length];
+      const canvasId = `mini-${i}`;
       const card = document.createElement('div');
       card.className = 'user-card';
       card.innerHTML = `
@@ -139,6 +204,9 @@
           </div>
           <button class="btn-close" data-name="${escAttr(u.name)}" title="Remove entry">&#x2715;</button>
         </div>
+        <div class="mini-chart-wrap">
+          <canvas id="${canvasId}"></canvas>
+        </div>
         <div class="user-values">
           <div class="user-value-row"><span>Tech Lead</span>  <span>${u.tech_lead}</span></div>
           <div class="user-value-row"><span>Architect</span>  <span>${u.architect}</span></div>
@@ -147,9 +215,13 @@
         </div>
       `;
       list.appendChild(card);
+
+      const cfg = miniChartOptions(color);
+      cfg.data.datasets[0].data = [u.tech_lead, u.architect, u.solver, u.right_hand];
+      miniCharts.push(new Chart(document.getElementById(canvasId), cfg));
     });
 
-    list.querySelectorAll('.btn-danger').forEach(btn => {
+    list.querySelectorAll('.btn-close').forEach(btn => {
       btn.addEventListener('click', async () => {
         const name = btn.dataset.name;
         if (!confirm(`Remove entry for "${name}"?`)) return;
@@ -182,11 +254,13 @@
     chartSection.style.display = '';
     empty.style.display = 'none';
 
+    const jittered = applyJitter(users);
+
     if (chart) {
-      chart.data.datasets = buildDatasets(users);
+      chart.data.datasets = buildDatasets(jittered);
       chart.update();
     } else {
-      initChart(users);
+      initChart(jittered);
     }
 
     renderUserCards(users);

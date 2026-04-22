@@ -290,6 +290,12 @@ header p {
   border-radius: 50%;
   flex-shrink: 0;
 }
+.mini-chart-wrap {
+  position: relative;
+  height: 160px;
+  margin: 10px 0 6px;
+}
+
 .user-values {
   display: flex;
   flex-direction: column;
