@@ -6,6 +6,7 @@
   <title>Team Dashboard — Staff Archetypes</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
 <body>
 <div class="container">
@@ -21,7 +22,10 @@
     </div>
   </div>
 
-  <div class="section-title">Team members</div>
+  <div class="section-title-row">
+    <div class="section-title">Team members</div>
+    <button id="copy-cards-btn" class="btn btn-copy" title="Copy cards as image">Copy image</button>
+  </div>
   <div id="users-list" class="users-list"></div>
   <div id="empty" class="empty" style="display:none">
     No entries yet. <a href="/">Add your profile</a> to get started.
@@ -31,9 +35,15 @@
 <script>
   let PEOPLE = {};
 
-  fetch('/api/people').then(r => r.json()).then(list => {
-    list.forEach(p => { PEOPLE[p.name] = p.avatar || null; });
-  });
+  function toDataUri(url) {
+    return fetch(url)
+      .then(r => r.blob())
+      .then(blob => new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      }));
+  }
 
   const COLORS = [
     '#818cf8', // indigo
@@ -246,11 +256,18 @@
           <span class="mini-legend-want" style="color:${color}">Want</span>
         </div>
         <div class="user-values">
-          <div class="user-value-header"><span></span><span>Now</span><span>Want</span></div>
-          <div class="user-value-row"><span>Tech Lead</span>  <span>${u.tech_lead}</span>  <span>${u.tech_lead_want}</span></div>
-          <div class="user-value-row"><span>Architect</span>  <span>${u.architect}</span>  <span>${u.architect_want}</span></div>
-          <div class="user-value-row"><span>Solver</span>     <span>${u.solver}</span>     <span>${u.solver_want}</span></div>
-          <div class="user-value-row"><span>Right Hand</span> <span>${u.right_hand}</span> <span>${u.right_hand_want}</span></div>
+          <div class="user-value-header"><span></span><span>Now</span><span>Want</span><span></span></div>
+          <hr class="user-value-rule">
+          ${[
+            ['Tech Lead',  u.tech_lead,  u.tech_lead_want],
+            ['Architect',  u.architect,  u.architect_want],
+            ['Solver',     u.solver,     u.solver_want],
+            ['Right Hand', u.right_hand, u.right_hand_want],
+          ].map(([label, now, want]) => {
+            const d = want - now;
+            const arrow = d > 0 ? '↑' : d < 0 ? '↓' : '—';
+            return `<div class="user-value-row"><span>${label}</span><span>${now}</span><span>${want}</span><span class="delta">${arrow}</span></div>`;
+          }).join('')}
         </div>
       `;
       list.appendChild(card);
@@ -279,7 +296,14 @@
   }
 
   async function loadDashboard() {
-    const users = await fetch('/api/users').then(r => r.json());
+    const [users, people] = await Promise.all([
+      fetch('/api/users').then(r => r.json()),
+      fetch('/api/people').then(r => r.json()),
+    ]);
+
+    await Promise.all(people.map(async p => {
+      PEOPLE[p.name] = p.avatar ? await toDataUri(p.avatar) : null;
+    }));
 
     const chartSection = document.getElementById('chart-section');
     const empty        = document.getElementById('empty');
@@ -305,6 +329,29 @@
 
     renderUserCards(users);
   }
+
+  document.getElementById('copy-cards-btn').addEventListener('click', async () => {
+    const btn  = document.getElementById('copy-cards-btn');
+    const list = document.getElementById('users-list');
+    btn.disabled = true;
+    btn.textContent = 'Copying…';
+    try {
+      const canvas = await html2canvas(list, {
+        backgroundColor: getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0d1117',
+        scale: 2,
+        logging: false,
+      });
+      canvas.toBlob(async (blob) => {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.disabled = false; btn.textContent = 'Copy image'; }, 2000);
+      }, 'image/png');
+    } catch (err) {
+      console.error(err);
+      btn.textContent = 'Failed';
+      setTimeout(() => { btn.disabled = false; btn.textContent = 'Copy image'; }, 2000);
+    }
+  });
 
   loadDashboard();
 </script>

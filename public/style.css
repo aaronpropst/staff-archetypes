@@ -444,35 +444,53 @@ header p {
 }
 
 .user-values {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 0.8rem;
-}
-.user-value-header {
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0 16px;
+  grid-template-columns: 1fr 24px 24px 18px;
+  gap: 4px 10px;
+  font-size: 0.8rem;
+  align-items: center;
+}
+.user-value-header,
+.user-value-row {
+  display: contents;
+}
+/* header labels */
+.user-value-header span {
   color: var(--text-muted);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 2px;
 }
-.user-value-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 0 16px;
+/* horizontal rule under header — spans all 4 columns */
+.user-value-rule {
+  grid-column: 1 / -1;
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+/* archetype label */
+.user-value-row span:first-child {
   color: var(--text-muted);
 }
-.user-value-row span:not(:first-child) {
+/* Now / Want numbers */
+.user-value-row span:nth-child(2),
+.user-value-row span:nth-child(3) {
   font-weight: 700;
   color: var(--text);
   text-align: right;
-  min-width: 16px;
+}
+/* header Now/Want — right-aligned to match numbers */
+.user-value-header span:nth-child(2),
+.user-value-header span:nth-child(3) {
+  text-align: right;
+}
+.delta {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1;
+  color: var(--text-muted);
 }
 
 /* ── Survey sections (Now / Want) ────────────────────── */
@@ -571,11 +589,31 @@ header p {
 }
 .empty a { color: var(--accent); }
 
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
 .section-title {
   font-size: 0.8125rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-  margin-bottom: 14px;
+}
+.btn-copy {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  padding: 5px 12px;
+}
+.btn-copy:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.btn-copy:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
