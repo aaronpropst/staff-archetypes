@@ -18,16 +18,26 @@ db.exec(`
   )
 `);
 
+// V2 migration: add _want columns if they don't exist yet
+for (const col of ['tech_lead_want', 'architect_want', 'solver_want', 'right_hand_want']) {
+  const exists = db.prepare(`PRAGMA table_info(users)`).all().some(r => r.name === col);
+  if (!exists) db.exec(`ALTER TABLE users ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`);
+}
+
 const _getAll = db.prepare('SELECT * FROM users ORDER BY name COLLATE NOCASE');
 const _upsert = db.prepare(`
-  INSERT INTO users (name, tech_lead, architect, solver, right_hand, updated_at)
-  VALUES (@name, @techLead, @architect, @solver, @rightHand, datetime('now'))
+  INSERT INTO users (name, tech_lead, architect, solver, right_hand, tech_lead_want, architect_want, solver_want, right_hand_want, updated_at)
+  VALUES (@name, @techLead, @architect, @solver, @rightHand, @techLeadWant, @architectWant, @solverWant, @rightHandWant, datetime('now'))
   ON CONFLICT(name) DO UPDATE SET
-    tech_lead  = excluded.tech_lead,
-    architect  = excluded.architect,
-    solver     = excluded.solver,
-    right_hand = excluded.right_hand,
-    updated_at = excluded.updated_at
+    tech_lead       = excluded.tech_lead,
+    architect       = excluded.architect,
+    solver          = excluded.solver,
+    right_hand      = excluded.right_hand,
+    tech_lead_want  = excluded.tech_lead_want,
+    architect_want  = excluded.architect_want,
+    solver_want     = excluded.solver_want,
+    right_hand_want = excluded.right_hand_want,
+    updated_at      = excluded.updated_at
 `);
 const _remove = db.prepare('DELETE FROM users WHERE name = ?');
 

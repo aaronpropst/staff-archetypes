@@ -29,6 +29,12 @@
 </div>
 
 <script>
+  let PEOPLE = {};
+
+  fetch('/api/people').then(r => r.json()).then(list => {
+    list.forEach(p => { PEOPLE[p.name] = p.avatar || null; });
+  });
+
   const COLORS = [
     '#818cf8', // indigo
     '#34d399', // emerald
@@ -162,15 +168,30 @@
       type: 'radar',
       data: {
         labels: LABELS,
-        datasets: [{
-          borderColor: color,
-          backgroundColor: color + '28',
-          pointBackgroundColor: color,
-          pointBorderColor: '#161b22',
-          borderWidth: 1.5,
-          pointRadius: 3,
-          pointHoverRadius: 4,
-        }],
+        datasets: [
+          {
+            label: 'Now',
+            borderColor: color,
+            backgroundColor: color + '28',
+            pointBackgroundColor: color,
+            pointBorderColor: '#161b22',
+            borderWidth: 1.5,
+            pointRadius: 3,
+            pointHoverRadius: 4,
+            borderDash: [],
+          },
+          {
+            label: 'Want',
+            borderColor: color,
+            backgroundColor: 'transparent',
+            pointBackgroundColor: color,
+            pointBorderColor: '#161b22',
+            borderWidth: 1.5,
+            pointRadius: 3,
+            pointHoverRadius: 4,
+            borderDash: [4, 3],
+          },
+        ],
       },
       options: {
         animation: false,
@@ -201,14 +222,18 @@
     list.innerHTML = '';
 
     users.forEach((u, i) => {
-      const color   = COLORS[i % COLORS.length];
+      const color    = COLORS[i % COLORS.length];
       const canvasId = `mini-${i}`;
       const card = document.createElement('div');
       card.className = 'user-card';
+      const avatarUrl = PEOPLE[u.name];
+      const avatarHtml = avatarUrl
+        ? `<img class="user-avatar" src="${avatarUrl}" alt="${escAttr(u.name)}" style="border-color:${color}">`
+        : `<div class="user-dot" style="background:${color}"></div>`;
       card.innerHTML = `
         <div class="user-card-header">
           <div class="user-card-name">
-            <div class="user-dot" style="background:${color}"></div>
+            ${avatarHtml}
             ${escHtml(u.name)}
           </div>
           <button class="btn-close" data-name="${escAttr(u.name)}" title="Remove entry">&#x2715;</button>
@@ -216,17 +241,23 @@
         <div class="mini-chart-wrap">
           <canvas id="${canvasId}"></canvas>
         </div>
+        <div class="mini-chart-legend">
+          <span class="mini-legend-now" style="color:${color}">Now</span>
+          <span class="mini-legend-want" style="color:${color}">Want</span>
+        </div>
         <div class="user-values">
-          <div class="user-value-row"><span>Tech Lead</span>  <span>${u.tech_lead}</span></div>
-          <div class="user-value-row"><span>Architect</span>  <span>${u.architect}</span></div>
-          <div class="user-value-row"><span>Solver</span>     <span>${u.solver}</span></div>
-          <div class="user-value-row"><span>Right Hand</span> <span>${u.right_hand}</span></div>
+          <div class="user-value-header"><span></span><span>Now</span><span>Want</span></div>
+          <div class="user-value-row"><span>Tech Lead</span>  <span>${u.tech_lead}</span>  <span>${u.tech_lead_want}</span></div>
+          <div class="user-value-row"><span>Architect</span>  <span>${u.architect}</span>  <span>${u.architect_want}</span></div>
+          <div class="user-value-row"><span>Solver</span>     <span>${u.solver}</span>     <span>${u.solver_want}</span></div>
+          <div class="user-value-row"><span>Right Hand</span> <span>${u.right_hand}</span> <span>${u.right_hand_want}</span></div>
         </div>
       `;
       list.appendChild(card);
 
       const cfg = miniChartOptions(color);
-      cfg.data.datasets[0].data = [u.right_hand, u.architect, u.solver, u.tech_lead];
+      cfg.data.datasets[0].data = [u.right_hand,      u.architect,      u.solver,      u.tech_lead];
+      cfg.data.datasets[1].data = [u.right_hand_want, u.architect_want, u.solver_want, u.tech_lead_want];
       miniCharts.push(new Chart(document.getElementById(canvasId), cfg));
     });
 
